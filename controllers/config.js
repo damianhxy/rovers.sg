@@ -171,6 +171,8 @@ module.exports = function (app, express) {
 
   const hbs = exphbs.create({
     defaultLayout: "default",
+    // Otherwise the indentation of a {{> partial}} line is added to every line of multi-line text.
+    compilerOptions: { preventIndent: true },
     helpers: {
       fileType: require("../helpers/fileType.js"),
       rowSpan: require("../helpers/rowSpan.js"),
