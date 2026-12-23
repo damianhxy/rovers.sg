@@ -278,6 +278,20 @@ test("calendar: shows the event in Singapore time, whole month visible, other vi
   await event.waitFor();
 });
 
+test("relative times never count one of something", async function () {
+  const wrong = await page.evaluate(function () {
+    const found = [];
+    for (let minutes = 0; minutes < 4 * 365 * 24 * 60; minutes += minutes < 3000 ? 0.25 : 60) {
+      for (const sign of [1, -1]) {
+        const text = globalThis.timeAgo(Date.now() - sign * minutes * 60000);
+        if (/\b1 \w+s\b|\b0\b|NaN|undefined/.test(text)) found.push(minutes + ": " + text);
+      }
+    }
+    return found;
+  });
+  assert.deepEqual(wrong, []);
+});
+
 test("events list and category pages", async function () {
   await page.goto(base + "/events");
   await page.goto(base + "/events/category/adventure");

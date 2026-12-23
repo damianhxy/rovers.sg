@@ -241,7 +241,7 @@ function timeAgo(time) {
         hours < 22 ? Math.round(hours) + " hours" :
         hours < 36 ? "a day" :
         days < 26 ? Math.round(days) + " days" :
-        days < 45 ? "a month" :
+        days < 46 ? "a month" :
         days < 320 ? Math.round(days / 30.4) + " months" :
         days < 548 ? "a year" :
         Math.round(days / 365.25) + " years";
