@@ -96,6 +96,34 @@ test("sign in through the navbar", async function () {
   await page.waitForSelector("a[href='/users/profile']");
 });
 
+test("add an event: typing a start date keeps the duration", async function () {
+  await page.goto(base + "/events/add");
+  const end = page.locator("input[name=end]");
+  const type = async function (name, keys) {
+    await page.focus("input[name=" + name + "]");
+    await page.keyboard.type(keys);
+    await page.locator("input[name=" + name + "]").blur();
+  };
+  // The leading zeros leave the date incomplete for a moment. (Day and month are equal, and the
+  // hour works on both clocks, because the field follows the computer's date format.)
+  await type("start", "05052027");
+  assert.match(await page.inputValue("input[name=start]"), /^2027-05-05T/);
+  assert.equal(await page.inputValue("input[name=duration]"), "1 hour");
+
+  // Date and time in one go: the year stops at four digits, so the rest goes to the time.
+  await type("start", "060620271130");
+  assert.match(await page.inputValue("input[name=start]"), /^2027-06-06T(11|23):30$/);
+  assert.equal(await page.inputValue("input[name=duration]"), "1 hour");
+  await type("end", "070720271130");
+  assert.match(await end.inputValue(), /^2027-07-07T(11|23):30$/);
+
+  // An end chosen while the start is empty is kept when the start is filled in.
+  await page.fill("input[name=start]", "");
+  await end.fill("2027-06-05T12:00");
+  await page.fill("input[name=start]", "2027-06-05T10:00");
+  assert.equal(await end.inputValue(), "2027-06-05T12:00");
+});
+
 let eventUrl;
 test("add an event: times, duration, categories, calendar preview", async function () {
   await page.goto(base + "/events/add");
@@ -145,12 +173,16 @@ test("event page: inline edits of location and start time", async function () {
 
   // An empty field shows "Empty" while editing, and can be filled in.
   await page.click("span.field-edit.field-empty[data-name=details]");
-  await page.fill(".field-editor textarea", "Bring water");
+  await page.fill(".field-editor textarea", "Bring:\n- water\n- a hat");
   await page.click(".field-editor button[type=submit]");
-  await page.waitForSelector("span[data-name=details]:text-is('Bring water')");
+  const details = page.locator("span[data-name=details]", { hasText: "a hat" });
+  assert.equal(await details.innerText(), "Bring:\n- water\n- a hat"); // as laid out on the page
 
   // A start after the end is refused, with the server's message.
   await page.click("span.field-edit[data-name=start]");
+  await page.focus(".field-editor input");
+  await page.keyboard.type("010120301130");
+  assert.match(await page.inputValue(".field-editor input"), /^2030-01-01T(11|23):30$/);
   await page.fill(".field-editor input", DAY + "T13:00");
   await page.click(".field-editor button[type=submit]");
   await page.waitForSelector(
@@ -259,12 +291,16 @@ test("resources: upload a file, rename it inline, delete dialog shows the name a
   fs.writeFileSync(file, "%PDF-1.4 test");
   await page.setInputFiles("#uploadForm input[type=file]", file);
   await page.fill("#uploadForm input[name=name]", XSS);
+  await page.fill("#uploadForm [name=description]", "A long description. ".repeat(10));
   await page.selectOption("#uploadForm select[name=category]", "Forms");
   await page.click("button:has-text('Upload Resource')");
   await page.waitForSelector(".btn-delete");
 
   // The name links to the download; in edit mode a click edits it instead.
   const card = page.locator(".card", { has: page.locator(".btn-delete") });
+  const width = (locator) => locator.evaluate((e) => e.getBoundingClientRect().width);
+  const description = card.locator("[data-name=description]");
+  assert.ok((await width(description)) < (await width(card)), "description overflows the card");
   const href = await card.locator("a[data-name=name]").getAttribute("href");
   await card.locator(".btn-edit").click();
   await card.locator("a[data-name=name]").click();
