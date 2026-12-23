@@ -257,3 +257,44 @@ describe("link shortener", function () {
     assert.doesNotMatch(res.text, /javascript:/i);
   });
 });
+
+describe("pages whose record is gone", function () {
+  // Follows redirects like a browser, which keeps sending the page the user started from.
+  async function landsOn(url, referer) {
+    const visitor = new Client(app.baseUrl);
+    for (let hops = 0; hops < 5; hops++) {
+      const headers = { referer: app.baseUrl + referer };
+      const res = await visitor.request("GET", url, { headers });
+      if (res.status !== 302) {
+        assert.match(res.text, /Event does not exist|Invalid link/, "no message on " + url);
+        return url;
+      }
+      url = res.location.replace(app.baseUrl, "");
+    }
+    assert.fail("redirect loop at " + url);
+  }
+
+  test("a missing page returns to the page the user came from", async function () {
+    assert.equal(await landsOn("/events/gone", "/events/all"), "/events/all");
+    assert.equal(await landsOn("/s/gone", "/resources?x=1"), "/resources?x=1");
+  });
+
+  test("a missing page is never sent back to itself", async function () {
+    for (const [page, expected] of [
+      ["/events/gone", "/events"],
+      ["/events/gone?x=100%", "/events"], // the redirect changes how this is escaped
+      ["/s/gone", "/"],
+    ]) {
+      assert.equal(await landsOn(page, page), expected, page);
+    }
+  });
+
+  test("two pages never send the user back and forth", async function () {
+    assert.equal(await landsOn("/events/gone", "/s/gone"), "/events");
+    assert.equal(await landsOn("/s/gone", "/events/gone"), "/events");
+    // A short link that leads to a missing page on this site.
+    await admin.get("/users/profile");
+    await admin.post("/s", { name: "Old", orgurl: app.baseUrl + "/events/gone", newurl: "old" });
+    assert.equal(await landsOn("/s/old", "/s/old"), "/events");
+  });
+});
