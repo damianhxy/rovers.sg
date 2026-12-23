@@ -18,7 +18,7 @@ const passwordValidation = [
     .withMessage("Passwords do not match"),
 ];
 
-router.post("/editPassword", auth, passwordValidation, async function (req, res) {
+router.post("/editPassword", auth, passwordValidation, async function (req, res, next) {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     req.session.error = errors.array()[0].msg;
@@ -26,8 +26,13 @@ router.post("/editPassword", auth, passwordValidation, async function (req, res)
   }
   try {
     await user.editPassword(req);
-    req.session.success = "Password Updated";
-    res.redirect("/users/profile");
+    // The change signs out every session of this user, so sign this one in again.
+    const updated = await user.get(req.user._id);
+    req.login(updated, function (err) {
+      if (err) return next(err);
+      req.session.success = "Password Updated";
+      res.redirect("/users/profile");
+    });
   } catch (err) {
     console.error(err);
     req.session.error = err.message;

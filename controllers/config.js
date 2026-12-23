@@ -16,6 +16,7 @@ const rateLimit = require("express-rate-limit");
 const { csrfSync } = require("csrf-sync");
 const MemoryStore = require("memorystore")(session);
 const path = require("path");
+const crypto = require("crypto");
 const admin = require("../middlewares/admin.js");
 const uploadPhoto = require("../middlewares/uploadPhoto.js");
 const uploadResource = require("../middlewares/uploadResource.js");
@@ -147,16 +148,21 @@ module.exports = function (app, express) {
       }),
     );
 
-  // Serialization
+  // Serialization. A session also records which password it was opened with (as a digest of the
+  // stored hash), so changing the password signs out every other session of that user.
+  function passwordKey(user) {
+    return crypto.createHash("sha256").update(user.hash).digest("base64url");
+  }
+
   passport.serializeUser(function (user, done) {
-    done(null, user._id);
+    done(null, { id: user._id, key: passwordKey(user) });
   });
 
-  passport.deserializeUser(function (id, done) {
+  passport.deserializeUser(function (session, done) {
     user
-      .get(id)
+      .get(session.id)
       .then(function (user) {
-        done(null, user);
+        done(null, user && passwordKey(user) === session.key ? user : false);
       })
       .catch(function (err) {
         done(err, false);
