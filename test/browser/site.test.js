@@ -102,12 +102,20 @@ test("add an event: typing a start date keeps the duration", async function () {
   const type = async function (name, keys) {
     await page.focus("input[name=" + name + "]");
     await page.keyboard.type(keys);
-    await page.keyboard.press("Tab");
+    await page.locator("input[name=" + name + "]").blur();
   };
-  // The leading zeros leave the date incomplete for a moment.
-  await type("start", "05072027");
-  assert.match(await page.inputValue("input[name=start]"), /^2027-05-07T/);
+  // The leading zeros leave the date incomplete for a moment. (Day and month are equal, and the
+  // hour works on both clocks, because the field follows the computer's date format.)
+  await type("start", "05052027");
+  assert.match(await page.inputValue("input[name=start]"), /^2027-05-05T/);
   assert.equal(await page.inputValue("input[name=duration]"), "1 hour");
+
+  // Date and time in one go: the year stops at four digits, so the rest goes to the time.
+  await type("start", "060620271130");
+  assert.match(await page.inputValue("input[name=start]"), /^2027-06-06T(11|23):30$/);
+  assert.equal(await page.inputValue("input[name=duration]"), "1 hour");
+  await type("end", "070720271130");
+  assert.match(await end.inputValue(), /^2027-07-07T(11|23):30$/);
 
   // An end chosen while the start is empty is kept when the start is filled in.
   await page.fill("input[name=start]", "");
@@ -172,6 +180,9 @@ test("event page: inline edits of location and start time", async function () {
 
   // A start after the end is refused, with the server's message.
   await page.click("span.field-edit[data-name=start]");
+  await page.focus(".field-editor input");
+  await page.keyboard.type("010120301130");
+  assert.match(await page.inputValue(".field-editor input"), /^2030-01-01T(11|23):30$/);
   await page.fill(".field-editor input", DAY + "T13:00");
   await page.click(".field-editor button[type=submit]");
   await page.waitForSelector(

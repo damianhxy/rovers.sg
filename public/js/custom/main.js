@@ -132,6 +132,8 @@ $(document).on("click", ".editing .field-edit", function(e) {
     var type = $field.data("type");
     var $input = type === "textarea" ? $('<textarea class="form-control input-sm" rows="3">') :
         $('<input class="form-control input-sm">').attr("type", type === "datetime" ? "datetime-local" : "text");
+    // Without a maximum, Chrome's year takes six digits and swallows the first two of the hour.
+    if (type === "datetime") $input.attr("max", "9999-12-31T23:59");
     var current = $field.attr("data-value");
     $input.val(current !== undefined ? current : $field.hasClass("field-empty") ? "" : $field.text().trim());
     var $form = $('<form class="field-editor form-inline">').append(
