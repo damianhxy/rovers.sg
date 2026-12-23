@@ -22,14 +22,21 @@ $(function() {
         return Date.parse(to + "Z") - Date.parse(from + "Z");
     }
 
-    // Moving the start keeps the duration, as in most calendars.
+    // Moving the start keeps the duration, as in most calendars. While a date is being typed
+    // the field can be incomplete, and so empty: lastStart stays at the last complete one.
     $start.on("change", function() {
         var start = $start.val();
-        if (start && lastStart && $end.val()) {
+        if (!start) return;
+        if (lastStart && $end.val()) {
             var end = new Date(Date.parse($end.val() + "Z") + diff(lastStart, start));
             $end.val(end.toISOString().slice(0, 16));
         }
         lastStart = start;
+    });
+
+    // An end chosen while there is no start stays where it is when the start is filled in.
+    $end.on("change", function() {
+        if (!$start.val()) lastStart = "";
     });
 
     function updateDuration() {

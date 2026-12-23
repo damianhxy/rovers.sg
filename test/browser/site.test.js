@@ -96,6 +96,26 @@ test("sign in through the navbar", async function () {
   await page.waitForSelector("a[href='/users/profile']");
 });
 
+test("add an event: typing a start date keeps the duration", async function () {
+  await page.goto(base + "/events/add");
+  const end = page.locator("input[name=end]");
+  const type = async function (name, keys) {
+    await page.focus("input[name=" + name + "]");
+    await page.keyboard.type(keys);
+    await page.keyboard.press("Tab");
+  };
+  // The leading zeros leave the date incomplete for a moment.
+  await type("start", "05072027");
+  assert.match(await page.inputValue("input[name=start]"), /^2027-05-07T/);
+  assert.equal(await page.inputValue("input[name=duration]"), "1 hour");
+
+  // An end chosen while the start is empty is kept when the start is filled in.
+  await page.fill("input[name=start]", "");
+  await end.fill("2027-06-05T12:00");
+  await page.fill("input[name=start]", "2027-06-05T10:00");
+  assert.equal(await end.inputValue(), "2027-06-05T12:00");
+});
+
 let eventUrl;
 test("add an event: times, duration, categories, calendar preview", async function () {
   await page.goto(base + "/events/add");
