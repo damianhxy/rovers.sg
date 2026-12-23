@@ -39,10 +39,10 @@ before(async function () {
   app = await start({ MAILING_FORM_URL: "http://127.0.0.1:" + stub.address().port + "/" });
   base = app.baseUrl;
   browser = await chromium.launch();
-  // The site's users are in Singapore; the add-event form defaults to the browser's "now".
+  // Not Singapore, so a page that uses the browser's own zone shows the wrong times.
   const context = await browser.newContext({
     viewport: { width: 1300, height: 900 },
-    timezoneId: "Asia/Singapore",
+    timezoneId: "America/New_York",
   });
   // Only the app itself: pages embed YouTube and Google Maps, which tests must not depend on.
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
@@ -129,6 +129,9 @@ test("add an event: times, duration, categories, calendar preview", async functi
   await page.goto(base + "/events/add");
   await page.waitForSelector("#calendar .fc-view");
   assert.equal(await page.inputValue("input[name=duration]"), "1 hour");
+  // The form starts at the next five minutes, in Singapore time.
+  const wait = Date.parse((await page.inputValue("input[name=start]")) + "+08:00") - Date.now();
+  assert.ok(wait > -60000 && wait <= 300000, "default start is " + wait / 60000 + " minutes away");
   await page.fill("input[name=title]", XSS);
   await page.waitForSelector("#calendar .fc-event");
   await page.fill("input[name=location]", "MacRitchie");
@@ -271,6 +274,8 @@ test("calendar: shows the event in Singapore time, whole month visible, other vi
   );
   assert.equal(clipped, 0);
   await page.click("#calendar .fc-timeGridWeek-button");
+  // The event can be in the week after today's.
+  await page.evaluate((day) => globalThis.$("#calendar").data("calendar").gotoDate(day), DAY);
   await event.waitFor();
   await page.click("#calendar .fc-next-button");
   await page.click("#calendar .fc-today-button");
