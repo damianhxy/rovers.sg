@@ -1,14 +1,16 @@
 $(function() {
     console.info("[info] about.js is running.");
 
-    function showNRCPhoto(target) {
-        $(".NRC-photo").hide();
-        $(target).show();
+    // Compares ids instead of building a selector: a title can contain any character.
+    function showNRCPhoto(id) {
+        $(".NRC-photo").hide().filter(function() {
+            return this.id === id;
+        }).show();
     }
 
     $("[data-toggle='pill']").click(function(e) {
         var title = e.target.getAttribute("title") || e.target.getAttribute("data-title");
-        showNRCPhoto(title.replace(" ", "-"));
+        showNRCPhoto(title.slice(1).replace(" ", "-")); // "#NRC 2017" -> "NRC-2017"
     });
 
     // Init to first pill
