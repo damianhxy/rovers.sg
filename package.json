@@ -45,8 +45,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.8.0",
+    "eslint": "^10.17.0",
     "globals": "^15.14.0",
     "prettier": "^3.9.6"
+  },
+  "overrides": {
+    "express-handlebars": {
+      "glob": "^15.0.14"
+    }
   }
 }
