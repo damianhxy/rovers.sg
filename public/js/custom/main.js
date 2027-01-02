@@ -47,7 +47,9 @@ $(function() {
 	$(".carousel-inner div:first-child").addClass("active");
 
 	// Active Link
-    var active = $("nav a[href='" + location.pathname + "']").parent();
+    var active = $("nav a").filter(function() {
+        return $(this).attr("href") === location.pathname;
+    }).parent();
 	active.addClass("active");
     // Highlight parent too
     active.closest("li.dropdown").addClass("active");

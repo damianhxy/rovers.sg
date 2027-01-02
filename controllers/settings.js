@@ -1,3 +1,7 @@
+// The site works in Singapore time. dayjs converts by way of the server's own time zone and is an
+// hour out around that zone's clock changes, so run in one that has none.
+process.env.TZ = "UTC";
+
 exports.PORT = process.env.PORT || 5000;
 exports.SECRET = process.env.SESSION_SECRET;
 exports.FILE_SIZE_LIMIT = 25 * 1024 * 1024;
